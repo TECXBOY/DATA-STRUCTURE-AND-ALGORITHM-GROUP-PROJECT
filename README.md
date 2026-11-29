@@ -1,4 +1,4 @@
-# Data Structures and Algorithm - Final Project
+# DCOMP320 Data Structures and Algorithm - Final Project
 
 Limkokwing University of Creative Technology, Sierra Leone
 Semester 005 (September 2026 ) - Examiner: MR ALUSIE JALLOH
