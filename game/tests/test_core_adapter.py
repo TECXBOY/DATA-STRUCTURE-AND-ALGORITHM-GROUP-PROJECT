@@ -26,6 +26,14 @@ class CoreAdapterTests(unittest.TestCase):
         self.assertEqual(result["encoded_bits"], 96)
         self.assertEqual(result["fixed_bits"], 138)
         self.assertEqual(sorted(map(len, result["codes"].values())), [1, 2, 3, 4, 4])
+        active = {f"leaf:{symbol}" for symbol in result["frequencies"]}
+        for merge in result["merges"]:
+            self.assertIn(merge["left_key"], active)
+            self.assertIn(merge["right_key"], active)
+            active.remove(merge["left_key"])
+            active.remove(merge["right_key"])
+            active.add(merge["key"])
+        self.assertEqual(len(active), 1)
 
     def test_graph_distances_and_figure_one_path(self):
         first = core_adapter.graph_data(1)

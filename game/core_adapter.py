@@ -48,18 +48,23 @@ def huffman_data() -> dict[str, Any]:
     codes = problem3_huffman.assign_codes(root)
     merges: list[dict[str, Any]] = []
 
-    def collect_merges(node: Any) -> None:
+    def collect_merges(node: Any) -> str:
         if node.symbol is not None:
-            return
-        collect_merges(node.left)
-        collect_merges(node.right)
+            return f"leaf:{node.symbol}"
+        left_key = collect_merges(node.left)
+        right_key = collect_merges(node.right)
+        key = f"node:{len(merges) + 1}"
         merges.append({
+            "key": key,
+            "left_key": left_key,
+            "right_key": right_key,
             "left": node.left.symbol if node.left.symbol is not None else f"[{node.left.freq}]",
             "left_weight": node.left.freq,
             "right": node.right.symbol if node.right.symbol is not None else f"[{node.right.freq}]",
             "right_weight": node.right.freq,
             "weight": node.freq,
         })
+        return key
 
     collect_merges(root)
     encoded_bits = sum(frequencies[symbol] * len(code) for symbol, code in codes.items())

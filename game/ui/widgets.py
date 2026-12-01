@@ -98,10 +98,8 @@ class StepPlayer:
         return True
 
     def toggle(self):
-        if not self.items:
+        if not self.items or self.index + 1 >= len(self.items):
             return
-        if self.index + 1 >= len(self.items):
-            self.index = -1
         self.playing = not self.playing
 
     def update(self, delta):
