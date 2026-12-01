@@ -19,17 +19,28 @@ import problem3_huffman
 import problem4_graphs
 
 
-def hanoi_moves(disks: int) -> list[dict[str, Any]]:
+def _run_hanoi(disks: int) -> dict[str, Any]:
     pegs = {name: problem1_hanoi.Stack() for name in "ABC"}
     for disk in range(disks, 0, -1):
         pegs["A"].push(disk)
+    start_state = problem1_hanoi.show_state(pegs)
     moves: list[tuple[int, int, str, str]] = []
-    with contextlib.redirect_stdout(io.StringIO()):
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
         problem1_hanoi.hanoi(disks, "A", "C", "B", pegs, moves)
-    return [
-        {"number": number, "disk": disk, "source": source, "target": target}
-        for number, disk, source, target in moves
-    ]
+    return {
+        "moves": [
+            {"number": number, "disk": disk, "source": source, "target": target}
+            for number, disk, source, target in moves
+        ],
+        "start_state": start_state,
+        "move_lines": output.getvalue().splitlines(),
+        "solved": pegs["C"].as_list() == list(range(disks, 0, -1)),
+    }
+
+
+def hanoi_moves(disks: int) -> list[dict[str, Any]]:
+    return _run_hanoi(disks)["moves"]
 
 
 def tree_traversals() -> dict[str, list[int]]:
@@ -162,3 +173,80 @@ def official_cases() -> dict[str, Any]:
         "huffman": huffman_data(),
         "graphs": {figure: graph_data(figure) for figure in (1, 2)},
     }
+
+
+def official_output_lines(disks: int = 3) -> list[str]:
+    hanoi = _run_hanoi(disks)
+    hanoi_lines = [
+        f"Tower of Hanoi with {disks} disk(s): A (source) -> C (target), B is the spare",
+        "",
+        f"Start{' ' * 29}[{hanoi['start_state']}]",
+        *hanoi["move_lines"],
+        "",
+        f"Total moves  : {len(hanoi['moves'])}",
+        f"Minimum 2^n-1: {2 ** disks - 1}",
+        f"Solved correctly: {hanoi['solved']}",
+    ]
+
+    root = problem2_tree_traversals.build_tree()
+    traversals = tree_traversals()
+    tree_lines = [
+        f"Tree built: 31 nodes, height {problem2_tree_traversals.height(root)} levels",
+        "",
+        "Pre-order   (Root-Left-Right): " + " ".join(map(str, traversals["pre"])),
+        "In-order    (Left-Root-Right): " + " ".join(map(str, traversals["in"])),
+        "Post-order  (Left-Right-Root): " + " ".join(map(str, traversals["post"])),
+        "Level-order (top to bottom)  : " + " ".join(map(str, traversals["level"])),
+        "",
+        "Check: iterative pre-order matches recursive -> "
+        + str(problem2_tree_traversals.preorder_iterative(root) == traversals["pre"]),
+        "Check: every traversal visits all 31 nodes   -> "
+        + str(all(sorted(order) == list(range(1, 32)) for order in traversals.values())),
+    ]
+
+    huffman = huffman_data()
+    frequencies = huffman["frequencies"]
+    merge_output = io.StringIO()
+    with contextlib.redirect_stdout(merge_output):
+        problem3_huffman.build_huffman(frequencies, verbose=True)
+    symbol_count = sum(frequencies.values())
+    code_lines = [
+        "Symbol  Freq  Code    Length  Freq x Length",
+        *[
+            f"  {symbol}     {frequencies[symbol]:>3}   {huffman['codes'][symbol]:<6}  "
+            f"{len(huffman['codes'][symbol]):>3}      "
+            f"{frequencies[symbol] * len(huffman['codes'][symbol]):>4}"
+            for symbol in sorted(frequencies)
+        ],
+    ]
+    huffman_lines = [
+        f"Frequencies: {frequencies}",
+        "",
+        *merge_output.getvalue().splitlines(),
+        "",
+        *code_lines,
+        "",
+        f"File size           : {symbol_count} symbols",
+        f"Huffman encoded     : {huffman['encoded_bits']} bits",
+        f"Fixed 3-bit encoded : {huffman['fixed_bits']} bits",
+        f"Saving              : {huffman['saving_bits']} bits "
+        f"({huffman['saving_bits'] / huffman['fixed_bits'] * 100:.1f}%)",
+        f"Average code length : {huffman['encoded_bits'] / symbol_count:.4f} bits/symbol",
+        "",
+    ]
+
+    graph_lines = []
+    for figure in (1, 2):
+        title = f"FIGURE {figure}"
+        data = graph_data(figure)
+        edges = problem4_graphs.FIG1_EDGES if figure == 1 else problem4_graphs.FIG2_EDGES
+        graph_output = io.StringIO()
+        with contextlib.redirect_stdout(graph_output):
+            problem4_graphs.report(
+                title,
+                data["labels"],
+                edges,
+                target="L" if figure == 1 else None,
+            )
+        graph_lines.extend(graph_output.getvalue().splitlines())
+    return hanoi_lines + [""] + tree_lines + [""] + huffman_lines + graph_lines

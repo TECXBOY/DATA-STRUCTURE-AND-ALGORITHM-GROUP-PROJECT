@@ -67,6 +67,13 @@ class CoreAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             core_adapter.graph_data(3)
 
+    def test_official_output_uses_original_script_results(self):
+        lines = core_adapter.official_output_lines(3)
+        self.assertIn("Move   7: disk 1 from A to C      [A:[]   B:[]   C:[3, 2, 1]]", lines)
+        self.assertIn("Huffman encoded     : 96 bits", lines)
+        self.assertIn("Lowest-cost path A to L: A -> D -> H -> E -> J -> L", lines)
+        self.assertIn("Total cost: 4 + 9 + 4 + 2 + 1 = 20", lines)
+
 
 if __name__ == "__main__":
     unittest.main()
