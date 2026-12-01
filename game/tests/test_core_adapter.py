@@ -38,6 +38,8 @@ class CoreAdapterTests(unittest.TestCase):
     def test_graph_distances_and_figure_one_path(self):
         first = core_adapter.graph_data(1)
         second = core_adapter.graph_data(2)
+        self.assertEqual(len(first["edges"]), 19)
+        self.assertEqual(len(second["edges"]), 19)
         self.assertEqual(
             {key: first["distances"][key] for key in "BCDEFGHIJKL"},
             dict(zip("BCDEFGHIJKL", [12, 14, 4, 17, 8, 7, 13, 16, 19, 10, 20])),
@@ -47,6 +49,19 @@ class CoreAdapterTests(unittest.TestCase):
             {key: second["distances"][key] for key in "BCDEFGHIJ"},
             dict(zip("BCDEFGHIJ", [2, 5, 7, 11, 23, 11, 18, 9, 10])),
         )
+        for figure, data in ((1, first), (2, second)):
+            distances = {"A": 0}
+            for step in core_adapter.dijkstra_steps(figure):
+                for relaxation in step["relaxations"]:
+                    vertex = relaxation["edge"].split("->")[1]
+                    distances[vertex] = relaxation["distance"]
+            self.assertEqual(distances, {
+                vertex: value for vertex, value in data["distances"].items()
+                if value is not None
+            })
+            tree = core_adapter.prim_result(figure)
+            self.assertEqual(len(tree["edges"]), len(data["labels"]) - 1)
+            self.assertEqual(sum(edge[2] for edge in tree["edges"]), tree["total"])
 
     def test_invalid_figure_is_rejected(self):
         with self.assertRaises(ValueError):
