@@ -28,3 +28,9 @@ python code/problem4_graphs.py
 
 `problem1_hanoi.py` asks for n if no argument is given.
 # DATA-STRUCTURE-AND-ALGORITHM-GROUP-PROJECT
+
+## Hanoi Vault (UI)
+
+The mobile-first Pygame CE game reuses the submitted algorithms without changing the
+`code/` implementations. Run it with `python game/main.py`; web build, deployment, and
+mobile install instructions are in [game/README_GAME.md](game/README_GAME.md).
