@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "code"))
+GAME_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(GAME_DIR / "code"))
 
 import problem1_hanoi
 import problem2_tree_traversals
