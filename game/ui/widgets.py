@@ -11,7 +11,7 @@ class Button:
         self.enabled = enabled
         self.detail = detail
 
-    def draw(self, surface, font, small_font):
+    def draw(self, surface, font_for_size):
         fill = theme.PANEL_LIGHT if self.enabled else theme.PANEL
         pygame.draw.rect(surface, fill, self.rect, border_radius=16)
         pygame.draw.rect(
@@ -21,11 +21,17 @@ class Button:
             width=2,
             border_radius=16,
         )
-        label = font.render(self.label, True, theme.TEXT if self.enabled else theme.MUTED)
-        surface.blit(label, label.get_rect(midleft=(self.rect.x + 18, self.rect.centery - 9)))
+        size = 22
+        label_font = font_for_size(size)
+        while size > 14 and label_font.size(self.label)[0] > self.rect.width - 28:
+            size -= 1
+            label_font = font_for_size(size)
+        label = label_font.render(self.label, True, theme.TEXT if self.enabled else theme.MUTED)
+        surface.blit(label, label.get_rect(midleft=(self.rect.x + 14, self.rect.centery - 9)))
         if self.detail:
-            detail = small_font.render(self.detail, True, theme.ACCENT if self.enabled else theme.MUTED)
-            surface.blit(detail, detail.get_rect(midleft=(self.rect.x + 18, self.rect.centery + 16)))
+            detail_font = font_for_size(15)
+            detail = detail_font.render(self.detail, True, theme.ACCENT if self.enabled else theme.MUTED)
+            surface.blit(detail, detail.get_rect(midleft=(self.rect.x + 14, self.rect.centery + 16)))
 
 
 class Panel:

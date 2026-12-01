@@ -125,12 +125,15 @@ class HuffmanScene(BaseScene):
         if chosen != required:
             self.selected = []
             self.hint = f"Hint: choose weights {required[0]} and {required[1]}."
+            self.app.play_sound("error")
             self.toast.show(self.hint, theme.WARNING)
             return
         total = sum(chosen)
         self.merge(first_key, second_key)
         self.hint = f"Correct merge · {chosen[0]} + {chosen[1]} = {total}"
+        self.app.play_sound("tap")
         if len(self.active) == 1:
+            self.app.play_sound("success")
             self.toast.show("Huffman tree complete · vault opened", theme.SUCCESS, 3)
 
     def node_position(self, key):

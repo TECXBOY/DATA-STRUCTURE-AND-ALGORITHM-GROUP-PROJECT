@@ -5,6 +5,7 @@ import pygame
 
 from scenes.home import HomeScene
 from ui import theme
+from ui.sound import SoundHooks
 
 
 WIDTH, HEIGHT = 540, 960
@@ -37,6 +38,7 @@ class GameApp:
         self.running = True
         self.unlocked_level = 1
         self.completed_levels = set()
+        self.sound = SoundHooks()
         self.manager.push(HomeScene(self))
 
     def font(self, size):
@@ -50,6 +52,9 @@ class GameApp:
 
     def request_exit(self):
         self.running = False
+
+    def play_sound(self, name):
+        self.sound.play(name)
 
     def logical_position(self, position):
         width, height = self.display.get_size()
@@ -74,11 +79,15 @@ class GameApp:
                 pygame.FINGERUP: pygame.MOUSEBUTTONUP,
                 pygame.FINGERMOTION: pygame.MOUSEMOTION,
             }[event.type]
-            button = 1 if event.type in (pygame.FINGERDOWN, pygame.FINGERUP) else 0
+            pressed = event.type != pygame.FINGERUP
+            button = 1 if pressed else 0
             return pygame.event.Event(
                 event_type,
-                {"pos": logical, "button": button, "buttons": (button == 1, False, False)},
+                {"pos": logical, "button": button, "buttons": (pressed, False, False)},
             )
+        if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION):
+            if getattr(event, "touch", False):
+                return None
         if hasattr(event, "pos"):
             logical = self.logical_position(event.pos)
             if logical is None:
@@ -89,7 +98,9 @@ class GameApp:
         return event
 
     def draw(self):
-        self.manager.current.draw(self.canvas)
+        scene = self.manager.current
+        scene.draw(self.canvas)
+        scene.toast.draw(self.canvas, self.font(18))
         display_width, display_height = self.display.get_size()
         self.display.fill(theme.BACKGROUND)
         scale = min(display_width / WIDTH, display_height / HEIGHT)

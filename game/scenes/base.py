@@ -25,23 +25,24 @@ class BaseScene:
         if event.type != pygame.MOUSEBUTTONUP or event.button != 1:
             return
         if self._back_rect.collidepoint(event.pos):
+            self.app.play_sound("tap")
             self.handle_back()
             return
         for button in reversed(self.buttons):
             if button.enabled and button.rect.collidepoint(event.pos):
+                self.app.play_sound("tap")
                 button.action()
                 return
         self.handle_tap(event.pos)
 
     def handle_tap(self, position):
-        pass
+        return
 
     def draw(self, surface):
         surface.fill(theme.BACKGROUND)
         self.draw_header(surface)
         for button in self.buttons:
-            button.draw(surface, self.app.font(22), self.app.font(15))
-        self.toast.draw(surface, self.app.font(18))
+            button.draw(surface, self.app.font)
 
     def draw_header(self, surface):
         pygame.draw.rect(surface, theme.PANEL, (0, 0, 540, 124))

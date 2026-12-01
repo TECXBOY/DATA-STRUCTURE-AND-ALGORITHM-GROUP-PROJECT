@@ -27,6 +27,8 @@ class TreeScene(BaseScene):
     def __init__(self, app):
         super().__init__(app)
         self.traversals = tree_traversals()
+        self.tree_surface = pygame.Surface((540, 540), pygame.SRCALPHA)
+        self.build_tree_surface()
         self.mode = "pre"
         self.guesses = []
         self.checked = False
@@ -79,11 +81,17 @@ class TreeScene(BaseScene):
         )
         if self.correct:
             self.app.mark_complete(2)
+            self.app.play_sound("success")
             self.toast.show(f"{self.mode.title()}-order correct · vault opened", theme.SUCCESS, 3)
         else:
+            self.app.play_sound("error")
             self.toast.show("Not quite · check the first incorrect position.", theme.DANGER)
 
     def start_replay(self):
+        self.guesses = []
+        self.checked = False
+        self.correct = False
+        self.wrong_index = None
         self.replay_nodes = []
         self.player.load(self.traversals[self.mode])
 
@@ -136,12 +144,25 @@ class TreeScene(BaseScene):
             if (x - center[0]) ** 2 + (y - center[1]) ** 2 <= self.radius ** 2:
                 if node not in self.guesses and len(self.guesses) < 31:
                     self.guesses.append(node)
+                    self.app.play_sound("tap")
                     self.checked = False
                     self.correct = False
                     self.wrong_index = None
                     if len(self.guesses) == 31:
                         self.check()
                 return
+
+    def build_tree_surface(self):
+        for node in range(2, 32):
+            parent = node // 2
+            start = NODE_POSITIONS[parent]
+            end = NODE_POSITIONS[node]
+            pygame.draw.line(self.tree_surface, theme.LINE, start, end, 3)
+        for node, center in NODE_POSITIONS.items():
+            pygame.draw.circle(self.tree_surface, theme.PANEL_LIGHT, center, self.radius)
+            pygame.draw.circle(self.tree_surface, theme.TEXT, center, self.radius, 2)
+            label = self.app.font(15).render(str(node), True, theme.TEXT)
+            self.tree_surface.blit(label, label.get_rect(center=center))
 
     def draw(self, surface):
         super().draw(surface)
@@ -151,32 +172,36 @@ class TreeScene(BaseScene):
         )
         previous_clip = surface.get_clip()
         surface.set_clip(pygame.Rect(0, 128, 540, 382))
-        expected = self.traversals[self.mode]
-        for node in range(1, 32):
-            parent = node // 2
-            if parent:
-                start = NODE_POSITIONS[parent]
-                end = NODE_POSITIONS[node]
-                pygame.draw.line(
-                    surface, theme.LINE,
-                    (start[0], start[1] + self.scroll_y),
-                    (end[0], end[1] + self.scroll_y),
-                    3,
-                )
+        surface.blit(self.tree_surface, (0, self.scroll_y))
         active_replay = self.replay_nodes[-1] if self.replay_nodes else None
-        for node, position in NODE_POSITIONS.items():
+        wrong_node = None
+        if self.checked and self.wrong_index is not None:
+            if self.wrong_index < len(self.guesses):
+                wrong_node = self.guesses[self.wrong_index]
+            elif self.wrong_index < len(self.traversals[self.mode]):
+                wrong_node = self.traversals[self.mode][self.wrong_index]
+        for node in set(self.guesses) | set(self.replay_nodes) | (
+            set(NODE_POSITIONS) if self.checked and self.correct else set()
+        ):
+            position = NODE_POSITIONS[node]
             center = (position[0], position[1] + self.scroll_y)
             if not 130 <= center[1] <= 505:
                 continue
             guess_index = self.guesses.index(node) if node in self.guesses else None
             replayed = node in self.replay_nodes
             fill = theme.ACCENT_DARK if replayed else theme.PANEL_LIGHT
-            if self.checked and self.wrong_index is not None and guess_index == self.wrong_index:
+            if self.checked and node == wrong_node:
                 fill = theme.DANGER
             if self.checked and self.correct:
                 fill = theme.SUCCESS
             pygame.draw.circle(surface, fill, center, self.radius)
-            pygame.draw.circle(surface, theme.ACCENT if node == active_replay else theme.TEXT, center, self.radius, 2)
+            pygame.draw.circle(
+                surface,
+                theme.ACCENT if node == active_replay else theme.TEXT,
+                center,
+                self.radius,
+                2,
+            )
             label = self.app.font(15).render(str(node), True, theme.TEXT)
             surface.blit(label, label.get_rect(center=center))
             if guess_index is not None:
@@ -187,6 +212,7 @@ class TreeScene(BaseScene):
         surface.set_clip(previous_clip)
 
         Panel.draw(surface, pygame.Rect(28, 710, 484, 162))
+        expected = self.traversals[self.mode]
         if self.checked and self.correct:
             result = "Correct · all 31 nodes match"
         elif self.checked and self.wrong_index is not None:

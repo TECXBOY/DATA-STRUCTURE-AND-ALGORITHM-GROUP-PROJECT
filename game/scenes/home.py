@@ -1,7 +1,21 @@
 import pygame
 
+from scenes.about import AboutScene
 from scenes.base import BaseScene
+from scenes.level1_hanoi import HanoiScene
+from scenes.level2_trees import TreeScene
+from scenes.level3_huffman import HuffmanScene
+from scenes.level4_graphs import GraphScene
+from scenes.official_cases import OfficialCasesScene
 from ui import theme
+
+
+LEVEL_SCENES = {
+    1: HanoiScene,
+    2: TreeScene,
+    3: HuffmanScene,
+    4: GraphScene,
+}
 
 
 class HomeScene(BaseScene):
@@ -47,23 +61,13 @@ class HomeScene(BaseScene):
     def open_level(self, level):
         if level > self.app.unlocked_level:
             return
-        modules = {
-            1: ("scenes.level1_hanoi", "HanoiScene"),
-            2: ("scenes.level2_trees", "TreeScene"),
-            3: ("scenes.level3_huffman", "HuffmanScene"),
-            4: ("scenes.level4_graphs", "GraphScene"),
-        }
-        module_name, class_name = modules[level]
-        module = __import__(module_name, fromlist=[class_name])
-        self.app.manager.push(getattr(module, class_name)(self.app))
+        self.app.manager.push(LEVEL_SCENES[level](self.app))
 
     def open_official(self):
-        module = __import__("scenes.official_cases", fromlist=["OfficialCasesScene"])
-        self.app.manager.push(module.OfficialCasesScene(self.app))
+        self.app.manager.push(OfficialCasesScene(self.app))
 
     def open_about(self):
-        module = __import__("scenes.about", fromlist=["AboutScene"])
-        self.app.manager.push(module.AboutScene(self.app))
+        self.app.manager.push(AboutScene(self.app))
 
     def draw(self, surface):
         super().draw(surface)

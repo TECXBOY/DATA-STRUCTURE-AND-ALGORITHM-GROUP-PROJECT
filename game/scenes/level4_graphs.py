@@ -61,6 +61,19 @@ class GraphScene(BaseScene):
         self.dijkstra_distances = {}
         self.settled = []
         self.matrix_scroll = 0
+        self.graph_surface = pygame.Surface((540, 560), pygame.SRCALPHA)
+        self.build_graph_surface()
+
+    def build_graph_surface(self):
+        for source, target, weight in self.data["edges"]:
+            start = self.positions[source]
+            end = self.positions[target]
+            pygame.draw.line(self.graph_surface, theme.LINE, start, end, 2)
+            midpoint = ((start[0] + end[0]) // 2, (start[1] + end[1]) // 2)
+            label_rect = pygame.Rect(midpoint[0] - 14, midpoint[1] - 10, 28, 20)
+            pygame.draw.rect(self.graph_surface, theme.BACKGROUND, label_rect, border_radius=6)
+            weight_label = self.app.font(13).render(str(weight), True, theme.TEXT)
+            self.graph_surface.blit(weight_label, weight_label.get_rect(center=midpoint))
 
     @property
     def target(self):
@@ -162,18 +175,20 @@ class GraphScene(BaseScene):
             + (position[1] - self.positions[label][1]) ** 2,
         )
         x, y = self.positions[vertex]
-        if (position[0] - x) ** 2 + (position[1] - y) ** 2 > 29**2:
+        if (position[0] - x) ** 2 + (position[1] - y) ** 2 > 30**2:
             return
         current = self.route[-1]
         if vertex == current or vertex in self.route:
             return
         weight = self.edge_weight(current, vertex)
         if not weight:
+            self.app.play_sound("error")
             self.toast.show(f"{current} and {vertex} are not connected.", theme.DANGER)
             return
         self.route.append(vertex)
         self.route_cost += weight
         self.user_edges.append((current, vertex, weight))
+        self.app.play_sound("tap")
         if vertex == self.target:
             optimum = self.optimal_distances[self.target]
             self.route_result = (
@@ -182,8 +197,10 @@ class GraphScene(BaseScene):
             )
             if self.route_cost == optimum:
                 self.app.mark_complete(4)
+                self.app.play_sound("success")
                 self.toast.show("Optimal route · vault opened", theme.SUCCESS, 3)
             else:
+                self.app.play_sound("error")
                 self.toast.show(self.route_result, theme.WARNING, 3)
 
     def update(self, delta):
@@ -208,20 +225,15 @@ class GraphScene(BaseScene):
         self.draw_status(surface)
 
     def draw_graph(self, surface):
-        route_set = {(a, b) for a, b, weight in self.user_edges}
-        prim_set = {(a, b) for a, b, weight in self.prim_edges}
-        for source, target, weight in self.data["edges"]:
+        surface.blit(self.graph_surface, (0, 0))
+        for source, target, weight in self.user_edges:
             start = self.positions[source]
             end = self.positions[target]
-            highlighted = (source, target) in route_set or (target, source) in route_set
-            in_prim = (source, target) in prim_set or (target, source) in prim_set
-            color = theme.ACCENT if highlighted else theme.SUCCESS if in_prim else theme.LINE
-            pygame.draw.line(surface, color, start, end, 5 if highlighted or in_prim else 2)
-            midpoint = ((start[0] + end[0]) // 2, (start[1] + end[1]) // 2)
-            label_rect = pygame.Rect(midpoint[0] - 14, midpoint[1] - 10, 28, 20)
-            pygame.draw.rect(surface, theme.BACKGROUND, label_rect, border_radius=6)
-            weight_label = self.app.font(13).render(str(weight), True, theme.TEXT)
-            surface.blit(weight_label, weight_label.get_rect(center=midpoint))
+            pygame.draw.line(surface, theme.ACCENT, start, end, 5)
+        for source, target, weight in self.prim_edges:
+            start = self.positions[source]
+            end = self.positions[target]
+            pygame.draw.line(surface, theme.SUCCESS, start, end, 5)
         visited = set(self.route)
         settled = set(self.settled)
         for label in self.labels:
@@ -232,8 +244,8 @@ class GraphScene(BaseScene):
                 fill = (35, 91, 77)
             else:
                 fill = theme.PANEL_LIGHT
-            pygame.draw.circle(surface, fill, (x, y), 22)
-            pygame.draw.circle(surface, theme.TEXT, (x, y), 22, 2)
+            pygame.draw.circle(surface, fill, (x, y), 24)
+            pygame.draw.circle(surface, theme.TEXT, (x, y), 24, 2)
             text = self.app.font(15).render(label, True, theme.TEXT)
             surface.blit(text, text.get_rect(center=(x, y)))
             if self.dijkstra_distances:
@@ -249,6 +261,7 @@ class GraphScene(BaseScene):
 
     def draw_matrix(self, surface):
         pygame.draw.rect(surface, theme.PANEL, (10, 190, 520, 360), border_radius=14)
+        previous_clip = surface.get_clip()
         surface.set_clip(pygame.Rect(16, 195, 508, 350))
         start_x = 50
         cell_width = 38
@@ -265,7 +278,7 @@ class GraphScene(BaseScene):
                 value = "·" if weight == 0 else str(weight)
                 cell = self.app.font(12).render(value, True, theme.TEXT)
                 surface.blit(cell, cell.get_rect(center=(start_x + column * cell_width, y)))
-        surface.set_clip(None)
+        surface.set_clip(previous_clip)
         caption = self.app.font(14).render(
             f"Figure {self.figure} adjacency matrix · drag to scroll", True, theme.MUTED
         )

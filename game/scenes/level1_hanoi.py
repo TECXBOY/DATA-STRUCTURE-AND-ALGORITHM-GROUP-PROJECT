@@ -102,6 +102,7 @@ class HanoiScene(BaseScene):
             return
         disk = self.pegs[self.selected][-1]
         if self.pegs[peg] and self.pegs[peg][-1] < disk:
+            self.app.play_sound("error")
             self.toast.show("A larger disk cannot cover a smaller one.", theme.DANGER)
             self.selected = None
             return
@@ -109,12 +110,14 @@ class HanoiScene(BaseScene):
         self.pegs[source].pop()
         self.pegs[peg].append(disk)
         self.history.append((source, peg, disk))
+        self.app.play_sound("tap")
         self.selected = None
         if self.pegs["C"] == list(range(self.disks, 0, -1)):
             self.app.mark_complete(1)
             moves = len(self.history)
             optimal = 2**self.disks - 1
             rating = "Perfect · optimal moves" if moves == optimal else "Vault opened"
+            self.app.play_sound("success")
             self.toast.show(f"{rating} · {moves}/{optimal} moves", theme.SUCCESS, 3.2)
 
     def update(self, delta):
